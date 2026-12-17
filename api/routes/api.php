@@ -8,6 +8,24 @@ use Illuminate\Support\Facades\Log;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+Route::get('/trace/{code}', function ($code) {
+    $b = \App\Models\Batch::with('farmer')
+        ->where('code', strtoupper($code))
+        ->first();
+
+    if (!$b) {
+        return response()->json(['message' => 'Batch not found'], 404);
+    }
+
+    return [
+        'code' => $b->code,
+        'veg' => $b->veg,
+        'quantity_kg' => $b->quantity_kg,
+        'harvested_on' => $b->harvested_on->format('Y-m-d'),
+        'farm' => $b->farmer?->farm_name ?? $b->farmer?->name ?? '-',
+        'fertilizer' => '',
+    ];
+});
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
