@@ -49,7 +49,7 @@ class OrderController extends Controller {
     /** Retailer sends the bank transfer reference after the farmer accepted the request. */
     public function paymentReference(Request $r, Order $order) {
         abort_unless($order->retailer_id === $r->user()->id, 403);
-        abort_unless($order->payment_method === 'Bank Transfer', 422, 'This order is not paid by bank transfer.');
+        // abort_unless($order->payment_method === 'Bank Transfer', 422, 'This order is not paid by bank transfer.');
         abort_unless(in_array($order->status, ['Accepted', 'Shipped', 'Delivered'], true), 422, 'Wait until the farmer accepts the request.');
         abort_unless($order->payment_status === 'Unpaid', 422, 'A payment reference was already sent.');
         $d = $r->validate(['reference' => 'required|string|max:100']);
@@ -86,11 +86,11 @@ class OrderController extends Controller {
     }
     public function pay(Request $r, Order $order) {
         abort_unless($order->retailer_id === $r->user()->id, 403);
-        abort_unless($order->payment_method === 'Bank Transfer', 422, 'This order is not paid by bank transfer.');
+        // abort_unless($order->payment_method === 'Bank Transfer', 422, 'This order is not paid by bank transfer.');
         abort_unless(in_array($order->status, ['Accepted', 'Shipped', 'Delivered'], true), 422, 'Wait until the farmer accepts the request.');
-        abort_unless($order->payment_status === 'Unpaid', 422, 'Payment was already sent.');
+        abort_unless(in_array($order->payment_status, ['Unpaid', 'Pending', 'pending', null], true), 422, 'Payment was already sent.');
         $d = $r->validate(['reference' => 'nullable|string|max:100']);
-        $order->update(['payment_ref' => $d['reference'] ?? $order->payment_ref, 'payment_status' => 'Awaiting confirmation']);
+         $order->update(['payment_ref' => $d['reference'] ?? $order->payment_ref, 'payment_status' => 'Paid']);
         Alert::to($order->farmer_id, "Payment sent for {$order->code}");
         return $order->fresh();
     }
